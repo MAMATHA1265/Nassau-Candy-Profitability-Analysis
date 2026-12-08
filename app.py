@@ -62,3 +62,67 @@ products['Revenue Share %'] = (products['Sales'] / total_sales) * 100
 products['Profit Share %'] = (products['Gross Profit'] / total_profit) * 100
 products = products.sort_values(by='Gross Profit', ascending=False).reset_index(drop=True)
 products['Cumulative Profit %'] = products['Profit Share %'].cumsum()
+# 1. Division & Monthly Trend Charts
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("Sales & Profit by Division")
+    div_summary = df.groupby("Division", as_index=False)[["Sales", "Gross Profit"]].sum()
+    div_summary["Gross Margin %"] = (div_summary["Gross Profit"] / div_summary["Sales"]) * 100
+    fig_div = px.bar(
+        div_summary,
+        x="Division",
+        y=["Sales", "Gross Profit"],
+        barmode="group",
+        text_auto=".2s",
+        title="Division Sales vs. Gross Profit ($)"
+    )
+    st.plotly_chart(fig_div, use_container_width=True)
+
+with col2:
+    st.subheader("Monthly Gross Margin Trend")
+    monthly_df = monthly.reset_index()
+    fig_trend = px.line(
+        monthly_df,
+        x="Year_Month",
+        y="Margin",
+        markers=True,
+        title="Monthly Gross Margin (%)"
+    )
+    fig_trend.add_hline(y=margin_limit, line_dash="dash", line_color="red", annotation_text=f"Target ({margin_limit}%)")
+    st.plotly_chart(fig_trend, use_container_width=True)
+
+# 2. Top 10 Products & Margin Scatter Plot
+col3, col4 = st.columns(2)
+
+with col3:
+    st.subheader("Top 10 Products by Gross Profit")
+    top_10 = products.head(10).sort_values(by="Gross Profit", ascending=True)
+    fig_top = px.bar(
+        top_10,
+        x="Gross Profit",
+        y="Product Name",
+        color="Division",
+        orientation="h",
+        title="Top 10 Most Profitable Products ($)"
+    )
+    st.plotly_chart(fig_top, use_container_width=True)
+
+with col4:
+    st.subheader("Sales vs. Gross Margin % by Product")
+    fig_scatter = px.scatter(
+        products,
+        x="Sales",
+        y="Gross Margin %",
+        size="Units",
+        color="Division",
+        hover_name="Product Name",
+        title="Product Profitability Matrix"
+    )
+    fig_scatter.add_hline(y=margin_limit, line_dash="dash", line_color="red")
+    st.plotly_chart(fig_scatter, use_container_width=True)
+
+# 3. Filtered Product Profitability Table
+st.subheader(f"Products Meeting Target Gross Margin (≥ {margin_limit}%)")
+target_products = products[products["Gross Margin %"] >= margin_limit]
+st.dataframe(target_products, use_container_width=True)
